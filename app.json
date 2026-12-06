@@ -3,6 +3,7 @@
     "name": "wheelsfuel-app",
     "slug": "wheelsfuel-app",
     "version": "1.0.0",
+    "scheme": "wheelsfuel",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -20,6 +21,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#1B3A4B"
+        }
+      ]
+    ]
   }
 }

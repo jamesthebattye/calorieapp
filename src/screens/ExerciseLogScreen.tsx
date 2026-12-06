@@ -1,0 +1,157 @@
+import React, { useCallback, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { BodyText, Button, Card, Field, Heading, Screen, SubHeading } from '../components/UI';
+import { ExerciseLogStore, ProfileStore, todayStr } from '../storage';
+import { ExerciseEntry, Profile } from '../types';
+import { WHEELCHAIR_ACTIVITIES } from '../data/exercises';
+import { caloriesBurned } from '../calorie';
+import { theme } from '../theme';
+
+export function ExerciseLogScreen() {
+  const [entries, setEntries] = useState<ExerciseEntry[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [selectedId, setSelectedId] = useState<string>(WHEELCHAIR_ACTIVITIES[0].id);
+  const [duration, setDuration] = useState('30');
+
+  const load = useCallback(async () => {
+    const p = await ProfileStore.get();
+    setProfile(p);
+    const todays = await ExerciseLogStore.forDate(todayStr());
+    setEntries(todays.sort((a, b) => b.createdAt - a.createdAt));
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  const totalBurned = entries.reduce((sum, e) => sum + e.caloriesBurned, 0);
+  const selectedActivity = WHEELCHAIR_ACTIVITIES.find((a) => a.id === selectedId)!;
+  const durationMin = parseFloat(duration) || 0;
+  const estimatedBurn = profile ? caloriesBurned(selectedActivity.met, profile.weightKg, durationMin) : 0;
+
+  async function addExercise() {
+    if (!profile || durationMin <= 0) return;
+    await ExerciseLogStore.add({
+      date: todayStr(),
+      activityId: selectedActivity.id,
+      activityName: selectedActivity.name,
+      met: selectedActivity.met,
+      durationMin,
+      caloriesBurned: estimatedBurn,
+    });
+    load();
+  }
+
+  async function removeEntry(id: string) {
+    await ExerciseLogStore.remove(id);
+    load();
+  }
+
+  return (
+    <Screen>
+      <ScrollView showsVerticalScrollIndicator={false}>
+      <Heading>Exercise log</Heading>
+      <BodyText muted>
+        MET values below are the wheelchair/arm-based entries from the Compendium of Physical
+        Activities - estimates, not exact measurements.
+      </BodyText>
+
+      <Card>
+        <SubHeading>Today: {totalBurned} kcal burned</SubHeading>
+        <FlatList
+          data={entries}
+          keyExtractor={(item) => item.id}
+          scrollEnabled={false}
+          ListEmptyComponent={<BodyText muted>No exercise logged yet today.</BodyText>}
+          renderItem={({ item }) => (
+            <View style={styles.entryRow}>
+              <View style={styles.entryTextWrap}>
+                <BodyText>{item.activityName}</BodyText>
+                <BodyText muted>{item.durationMin} min - {item.caloriesBurned} kcal</BodyText>
+              </View>
+              <Pressable
+                onPress={() => removeEntry(item.id)}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${item.activityName}`}
+                style={styles.removeBtn}
+              >
+                <BodyText>✕</BodyText>
+              </Pressable>
+            </View>
+          )}
+        />
+      </Card>
+
+      <Card>
+        <SubHeading>Choose an activity</SubHeading>
+        <FlatList
+          data={WHEELCHAIR_ACTIVITIES}
+          keyExtractor={(item) => item.id}
+          scrollEnabled={false}
+          renderItem={({ item }) => {
+            const selected = item.id === selectedId;
+            return (
+              <Pressable
+                onPress={() => setSelectedId(item.id)}
+                accessible
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={item.name}
+                style={[styles.activityRow, selected && styles.activityRowSelected]}
+              >
+                <BodyText>{item.name}</BodyText>
+                <BodyText muted>MET {item.met}</BodyText>
+              </Pressable>
+            );
+          }}
+        />
+
+        <Field
+          label="Duration (minutes)"
+          value={duration}
+          onChangeText={setDuration}
+          keyboardType="number-pad"
+          placeholder="e.g. 30"
+        />
+        <BodyText muted>Estimated burn: {estimatedBurn} kcal</BodyText>
+        <Button label="Log exercise" onPress={addExercise} />
+      </Card>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  entryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: theme.spacing(1),
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  entryTextWrap: {
+    flex: 1,
+  },
+  removeBtn: {
+    minWidth: theme.minTouchTarget,
+    minHeight: theme.minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activityRow: {
+    minHeight: theme.minTouchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing(1),
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  activityRowSelected: {
+    backgroundColor: theme.colors.surfaceAlt,
+    borderRadius: theme.radius,
+  },
+});
