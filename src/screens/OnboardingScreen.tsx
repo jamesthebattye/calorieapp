@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { AccessibilityInfo, ScrollView } from 'react-native';
 import { Button, ChoiceGroup, Field, Heading, Screen, BodyText } from '../components/UI';
 import { ProfileStore } from '../storage';
 import { ActivityLevel, Goal, MobilityType, Profile, SciLevel, Sex } from '../types';
@@ -41,30 +41,35 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
     });
   }, []);
 
+  function fail(message: string) {
+    setError(message);
+    AccessibilityInfo.announceForAccessibility(message);
+  }
+
   async function handleSave() {
     const ageN = parseInt(age, 10);
     const heightN = parseFloat(heightCm);
     const weightN = parseFloat(weightKg);
     const rateN = parseFloat(weeklyRateKg);
 
-    if (!name.trim()) return setError('Please enter your name.');
-    if (!ageN || ageN < 10 || ageN > 110) return setError('Please enter a valid age.');
-    if (!heightN || heightN < 80 || heightN > 230) return setError('Please enter a valid height in cm.');
-    if (!weightN || weightN < 25 || weightN > 300) return setError('Please enter a valid weight in kg.');
-    if (isNaN(rateN) || rateN < 0 || rateN > 1) return setError('Weekly rate should be between 0 and 1 kg.');
+    if (!name.trim()) return fail('Please enter your name.');
+    if (!ageN || ageN < 10 || ageN > 110) return fail('Please enter a valid age.');
+    if (!heightN || heightN < 80 || heightN > 230) return fail('Please enter a valid height in cm.');
+    if (!weightN || weightN < 25 || weightN > 300) return fail('Please enter a valid weight in kg.');
+    if (isNaN(rateN) || rateN < 0 || rateN > 1) return fail('Weekly rate should be between 0 and 1 kg.');
 
     let goalWeightN: number | undefined;
     if (goal !== 'maintain') {
-      if (!goalWeightKg.trim()) return setError('Please enter a goal weight.');
+      if (!goalWeightKg.trim()) return fail('Please enter a goal weight.');
       goalWeightN = parseFloat(goalWeightKg);
       if (!goalWeightN || goalWeightN < 25 || goalWeightN > 300) {
-        return setError('Please enter a valid goal weight in kg.');
+        return fail('Please enter a valid goal weight in kg.');
       }
       if (goal === 'lose' && goalWeightN >= weightN) {
-        return setError('Your goal weight should be less than your current weight.');
+        return fail('Your goal weight should be less than your current weight.');
       }
       if (goal === 'gain' && goalWeightN <= weightN) {
-        return setError('Your goal weight should be more than your current weight.');
+        return fail('Your goal weight should be more than your current weight.');
       }
     }
 

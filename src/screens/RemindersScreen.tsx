@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { BodyText, Button, Card, ChoiceGroup, Heading, Screen, SubHeading } from '../components/UI';
+import { BodyText, Button, Card, ChoiceGroup, Heading, Screen, SubHeading, ToggleRow } from '../components/UI';
 import { ReminderStore } from '../storage';
 import { ReminderSettings } from '../types';
 import {
@@ -83,15 +83,7 @@ export function RemindersScreen() {
         )}
 
         <Card>
-          <ChoiceGroup<'on' | 'off'>
-            label="Daily meal reminder"
-            value={enabled ? 'on' : 'off'}
-            onChange={(v) => setEnabled(v === 'on')}
-            options={[
-              { value: 'on', label: 'On' },
-              { value: 'off', label: 'Off' },
-            ]}
-          />
+          <ToggleRow label="Daily meal reminder" value={enabled} onValueChange={setEnabled} />
 
           {enabled && (
             <ChoiceGroup<string>

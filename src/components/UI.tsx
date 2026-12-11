@@ -1,24 +1,28 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   AccessibilityRole,
   KeyboardTypeOptions,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { theme } from '../theme';
+import { theme, ThemeColors, useThemeColors } from '../theme';
 
 export function Screen({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   return <View style={styles.screen}>{children}</View>;
 }
 
 export function Card({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   return <View style={styles.card}>{children}</View>;
 }
 
 export function Heading({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="header" style={styles.heading}>
       {children}
@@ -27,10 +31,12 @@ export function Heading({ children }: { children: React.ReactNode }) {
 }
 
 export function SubHeading({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   return <Text style={styles.subHeading}>{children}</Text>;
 }
 
 export function BodyText({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
+  const styles = useStyles();
   return <Text style={[styles.body, muted && styles.bodyMuted]}>{children}</Text>;
 }
 
@@ -43,6 +49,7 @@ interface ButtonProps {
 }
 
 export function Button({ label, onPress, variant = 'primary', accessibilityHint, disabled }: ButtonProps) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -83,6 +90,8 @@ interface FieldProps {
 }
 
 export function Field({ label, value, onChangeText, placeholder, keyboardType, hint, multiline }: FieldProps) {
+  const colors = useThemeColors();
+  const styles = useStyles();
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -90,7 +99,7 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, h
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={theme.colors.textMuted}
+        placeholderTextColor={colors.textMuted}
         keyboardType={keyboardType}
         multiline={multiline}
         accessible
@@ -118,6 +127,7 @@ export function ChoiceGroup<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -146,7 +156,36 @@ export function ChoiceGroup<T extends string>({
   );
 }
 
+// A switch in a labeled list row — the HIG pattern for a standalone on/off
+// setting (toggles.md: "Use the switch toggle style only in a list row").
+export function ToggleRow({
+  label,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+}) {
+  const colors = useThemeColors();
+  const styles = useStyles();
+  return (
+    <View style={styles.toggleRow}>
+      <Text style={styles.toggleLabel}>{label}</Text>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        accessibilityLabel={label}
+        trackColor={{ false: colors.surfaceAlt, true: colors.primary }}
+        thumbColor={colors.surface}
+        ios_backgroundColor={colors.surfaceAlt}
+      />
+    </View>
+  );
+}
+
 export function ProgressBar({ percent, label }: { percent: number; label: string }) {
+  const styles = useStyles();
   const clamped = Math.max(0, Math.min(100, percent));
   return (
     <View
@@ -162,6 +201,7 @@ export function ProgressBar({ percent, label }: { percent: number; label: string
 }
 
 export function VoiceHint() {
+  const styles = useStyles();
   return (
     <Text style={styles.fieldHint}>
       Tip: tap the microphone icon on your keyboard to log this by voice.
@@ -169,155 +209,181 @@ export function VoiceHint() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-    padding: theme.spacing(2.5),
-  },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius,
-    padding: theme.spacing(2.5),
-    marginBottom: theme.spacing(2),
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  heading: {
-    color: theme.colors.text,
-    fontSize: theme.fontSize.xl,
-    fontWeight: '700',
-    marginBottom: theme.spacing(1),
-  },
-  subHeading: {
-    color: theme.colors.text,
-    fontSize: theme.fontSize.lg,
-    fontWeight: '600',
-    marginBottom: theme.spacing(1),
-  },
-  body: {
-    color: theme.colors.text,
-    fontSize: theme.fontSize.md,
-    lineHeight: theme.fontSize.md * 1.4,
-  },
-  bodyMuted: {
-    color: theme.colors.textMuted,
-  },
-  button: {
-    minHeight: theme.minTouchTarget,
-    borderRadius: theme.radius,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing(2),
-    marginBottom: theme.spacing(1.5),
-  },
-  buttonSecondary: {
-    backgroundColor: theme.colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  buttonDanger: {
-    backgroundColor: theme.colors.danger,
-  },
-  buttonPressed: {
-    opacity: 0.8,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    color: theme.colors.primaryText,
-    fontSize: theme.fontSize.md,
-    fontWeight: '700',
-  },
-  buttonTextSecondary: {
-    color: theme.colors.text,
-  },
-  fieldWrap: {
-    marginBottom: theme.spacing(2),
-  },
-  fieldLabel: {
-    color: theme.colors.text,
-    fontSize: theme.fontSize.md,
-    fontWeight: '600',
-    marginBottom: theme.spacing(0.75),
-  },
-  fieldHint: {
-    color: theme.colors.textMuted,
-    fontSize: theme.fontSize.sm,
-    marginTop: theme.spacing(0.5),
-  },
-  input: {
-    minHeight: theme.minTouchTarget,
-    borderRadius: theme.radius,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceAlt,
-    color: theme.colors.text,
-    fontSize: theme.fontSize.md,
-    paddingHorizontal: theme.spacing(2),
-  },
-  inputMultiline: {
-    minHeight: theme.minTouchTarget * 1.5,
-    textAlignVertical: 'top',
-    paddingTop: theme.spacing(1.5),
-  },
-  choiceColumn: {
-    gap: theme.spacing(1),
-  },
-  choiceItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: theme.minTouchTarget,
-    borderRadius: theme.radius,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surfaceAlt,
-    paddingHorizontal: theme.spacing(2),
-  },
-  choiceItemSelected: {
-    borderColor: theme.colors.primary,
-    backgroundColor: '#1B3A4B',
-  },
-  choiceText: {
-    color: theme.colors.text,
-    fontSize: theme.fontSize.md,
-    marginLeft: theme.spacing(1.5),
-    flexShrink: 1,
-  },
-  choiceTextSelected: {
-    fontWeight: '700',
-  },
-  radioOuter: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: theme.colors.textMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOuterSelected: {
-    borderColor: theme.colors.primary,
-  },
-  radioInner: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: theme.colors.primary,
-  },
-  progressTrack: {
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: theme.colors.surfaceAlt,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 7,
-    backgroundColor: theme.colors.success,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+      padding: theme.spacing(2.5),
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: theme.radius,
+      padding: theme.spacing(2.5),
+      marginBottom: theme.spacing(2),
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    heading: {
+      color: colors.text,
+      fontSize: theme.fontSize.xl,
+      fontWeight: '700',
+      marginBottom: theme.spacing(1),
+    },
+    subHeading: {
+      color: colors.text,
+      fontSize: theme.fontSize.lg,
+      fontWeight: '600',
+      marginBottom: theme.spacing(1),
+    },
+    body: {
+      color: colors.text,
+      fontSize: theme.fontSize.md,
+      lineHeight: theme.fontSize.md * 1.4,
+    },
+    bodyMuted: {
+      color: colors.textMuted,
+    },
+    button: {
+      minHeight: theme.minTouchTarget,
+      borderRadius: theme.radius,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: theme.spacing(2),
+      marginBottom: theme.spacing(1.5),
+    },
+    buttonSecondary: {
+      backgroundColor: colors.surfaceAlt,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    buttonDanger: {
+      backgroundColor: colors.danger,
+    },
+    buttonPressed: {
+      opacity: 0.8,
+    },
+    buttonDisabled: {
+      opacity: 0.5,
+    },
+    buttonText: {
+      color: colors.primaryText,
+      fontSize: theme.fontSize.md,
+      fontWeight: '700',
+    },
+    buttonTextSecondary: {
+      color: colors.text,
+    },
+    fieldWrap: {
+      marginBottom: theme.spacing(2),
+    },
+    fieldLabel: {
+      color: colors.text,
+      fontSize: theme.fontSize.md,
+      fontWeight: '600',
+      marginBottom: theme.spacing(0.75),
+    },
+    fieldHint: {
+      color: colors.textMuted,
+      fontSize: theme.fontSize.sm,
+      marginTop: theme.spacing(0.5),
+    },
+    input: {
+      minHeight: theme.minTouchTarget,
+      borderRadius: theme.radius,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceAlt,
+      color: colors.text,
+      fontSize: theme.fontSize.md,
+      paddingHorizontal: theme.spacing(2),
+    },
+    inputMultiline: {
+      minHeight: theme.minTouchTarget * 1.5,
+      textAlignVertical: 'top',
+      paddingTop: theme.spacing(1.5),
+    },
+    choiceColumn: {
+      gap: theme.spacing(1),
+    },
+    choiceItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: theme.minTouchTarget,
+      borderRadius: theme.radius,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceAlt,
+      paddingHorizontal: theme.spacing(2),
+    },
+    choiceItemSelected: {
+      borderColor: colors.primary,
+      backgroundColor: `${colors.primary}26`,
+    },
+    choiceText: {
+      color: colors.text,
+      fontSize: theme.fontSize.md,
+      marginLeft: theme.spacing(1.5),
+      flexShrink: 1,
+    },
+    choiceTextSelected: {
+      fontWeight: '700',
+    },
+    radioOuter: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.textMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    radioOuterSelected: {
+      borderColor: colors.primary,
+    },
+    radioInner: {
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+      backgroundColor: colors.primary,
+    },
+    toggleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: theme.minTouchTarget,
+      borderRadius: theme.radius,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceAlt,
+      paddingHorizontal: theme.spacing(2),
+      marginBottom: theme.spacing(2),
+    },
+    toggleLabel: {
+      color: colors.text,
+      fontSize: theme.fontSize.md,
+      fontWeight: '600',
+      flexShrink: 1,
+      marginRight: theme.spacing(1),
+    },
+    progressTrack: {
+      height: 14,
+      borderRadius: 7,
+      backgroundColor: colors.surfaceAlt,
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    progressFill: {
+      height: '100%',
+      borderRadius: 7,
+      backgroundColor: colors.success,
+    },
+  });
+}
+
+function useStyles() {
+  const colors = useThemeColors();
+  return useMemo(() => createStyles(colors), [colors]);
+}

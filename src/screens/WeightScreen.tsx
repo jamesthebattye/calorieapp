@@ -1,17 +1,20 @@
-import React, { useCallback, useState } from 'react';
-import { ScrollView, View, StyleSheet } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { AccessibilityInfo, ScrollView, View, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { BodyText, Button, Card, Field, Heading, ProgressBar, Screen, SubHeading } from '../components/UI';
 import { ProfileStore, WeightLogStore, todayStr } from '../storage';
 import { Profile, WeightEntry } from '../types';
 import { WeightChart } from '../components/WeightChart';
 import { computeWeightProgress, estimatedGoalDateLabel, paceStatusLabel } from '../progress';
-import { theme } from '../theme';
+import { theme, ThemeColors, useThemeColors } from '../theme';
 
 export function WeightScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [entries, setEntries] = useState<WeightEntry[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [weight, setWeight] = useState('');
+  const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     const [all, p] = await Promise.all([WeightLogStore.all(), ProfileStore.get()]);
@@ -27,7 +30,13 @@ export function WeightScreen() {
 
   async function logWeight() {
     const w = parseFloat(weight);
-    if (isNaN(w) || w < 25 || w > 300) return;
+    if (!weight.trim() || isNaN(w) || w < 25 || w > 300) {
+      const message = 'Please enter a weight between 25 and 300 kg.';
+      setError(message);
+      AccessibilityInfo.announceForAccessibility(message);
+      return;
+    }
+    setError('');
     await WeightLogStore.add({ date: todayStr(), weightKg: w });
 
     const currentProfile = await ProfileStore.get();
@@ -104,6 +113,7 @@ export function WeightScreen() {
             keyboardType="decimal-pad"
             placeholder="e.g. 68.5"
           />
+          {error ? <BodyText>{error}</BodyText> : null}
           <Button label="Save weight" onPress={logWeight} />
         </Card>
       </ScrollView>
@@ -113,29 +123,34 @@ export function WeightScreen() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.statItem}>
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={staticStyles.statItem}>
       <BodyText muted>{label}</BodyText>
       <SubHeading>{value}</SubHeading>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing(1.5),
-  },
+const staticStyles = StyleSheet.create({
   statItem: {
     alignItems: 'center',
     flex: 1,
   },
-  progressWrap: {
-    marginBottom: theme.spacing(1.5),
-  },
-  paceWrap: {
-    paddingTop: theme.spacing(1),
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-  },
 });
+
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    statsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: theme.spacing(1.5),
+    },
+    progressWrap: {
+      marginBottom: theme.spacing(1.5),
+    },
+    paceWrap: {
+      paddingTop: theme.spacing(1),
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+  });
+}

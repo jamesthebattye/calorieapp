@@ -1,14 +1,16 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View, StyleSheet } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, BodyText, Card, Heading, Screen, SubHeading } from '../components/UI';
 import { ExerciseLogStore, FoodLogStore, ProfileStore, todayStr } from '../storage';
 import { Profile } from '../types';
 import { dailyCalorieTarget, goalLabel } from '../calorie';
-import { theme } from '../theme';
+import { theme, ThemeColors, useThemeColors } from '../theme';
 
 export function DashboardScreen() {
   const router = useRouter();
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [consumed, setConsumed] = useState(0);
   const [burned, setBurned] = useState(0);
@@ -75,7 +77,7 @@ function Stat({ label, value, accent }: { label: string; value: number; accent?:
     <View
       accessible
       accessibilityLabel={`${label}: ${value} kilocalories`}
-      style={styles.statWrap}
+      style={staticStyles.statWrap}
     >
       <BodyText muted>{label}</BodyText>
       <SubHeading>{value}</SubHeading>
@@ -83,20 +85,25 @@ function Stat({ label, value, accent }: { label: string; value: number; accent?:
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: theme.spacing(1),
-  },
+const staticStyles = StyleSheet.create({
   statWrap: {
     alignItems: 'center',
     flex: 1,
   },
-  remainingWrap: {
-    marginTop: theme.spacing(1.5),
-    paddingTop: theme.spacing(1.5),
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-  },
 });
+
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: theme.spacing(1),
+    },
+    remainingWrap: {
+      marginTop: theme.spacing(1.5),
+      paddingTop: theme.spacing(1.5),
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+  });
+}

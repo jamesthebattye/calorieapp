@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { AccessibilityInfo, FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
 import { useFocusEffect } from 'expo-router';
 import { Button, BodyText, Card, Field, Heading, Screen, SubHeading, VoiceHint } from '../components/UI';
@@ -7,15 +7,18 @@ import { FoodLogStore, todayStr } from '../storage';
 import { FoodEntry } from '../types';
 import { LocalFood, searchLocalFoods } from '../data/foods';
 import { lookupBarcode } from '../api/openFoodFacts';
-import { theme } from '../theme';
+import { theme, ThemeColors, useThemeColors } from '../theme';
 
 export function FoodLogScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [entries, setEntries] = useState<FoodEntry[]>([]);
   const [query, setQuery] = useState('');
   const [manualName, setManualName] = useState('');
   const [manualCalories, setManualCalories] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scanStatus, setScanStatus] = useState<string>('');
+  const [manualError, setManualError] = useState('');
   const [permission, requestPermission] = useCameraPermissions();
 
   const load = useCallback(async () => {
@@ -48,7 +51,19 @@ export function FoodLogScreen() {
 
   async function addManualFood() {
     const cals = parseFloat(manualCalories);
-    if (!manualName.trim() || isNaN(cals) || cals < 0) return;
+    if (!manualName.trim()) {
+      const message = 'Please enter a food name.';
+      setManualError(message);
+      AccessibilityInfo.announceForAccessibility(message);
+      return;
+    }
+    if (isNaN(cals) || cals < 0) {
+      const message = 'Please enter a valid number of calories.';
+      setManualError(message);
+      AccessibilityInfo.announceForAccessibility(message);
+      return;
+    }
+    setManualError('');
     await FoodLogStore.add({
       date: todayStr(),
       name: manualName.trim(),
@@ -168,6 +183,7 @@ export function FoodLogScreen() {
         <Field label="Food name" value={manualName} onChangeText={setManualName} placeholder="e.g. Homemade soup" />
         <VoiceHint />
         <Field label="Calories" value={manualCalories} onChangeText={setManualCalories} keyboardType="number-pad" placeholder="e.g. 250" />
+        {manualError ? <BodyText>{manualError}</BodyText> : null}
         <Button label="Add food" onPress={addManualFood} />
       </Card>
       </ScrollView>
@@ -192,40 +208,42 @@ export function FoodLogScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  entryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: theme.spacing(1),
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  entryTextWrap: {
-    flex: 1,
-  },
-  removeBtn: {
-    minWidth: theme.minTouchTarget,
-    minHeight: theme.minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  resultRow: {
-    paddingVertical: theme.spacing(1.25),
-    minHeight: theme.minTouchTarget,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  cameraWrap: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-    padding: theme.spacing(2),
-    justifyContent: 'flex-end',
-  },
-  camera: {
-    flex: 1,
-    borderRadius: theme.radius,
-    overflow: 'hidden',
-    marginBottom: theme.spacing(2),
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    entryRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: theme.spacing(1),
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    entryTextWrap: {
+      flex: 1,
+    },
+    removeBtn: {
+      minWidth: theme.minTouchTarget,
+      minHeight: theme.minTouchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    resultRow: {
+      paddingVertical: theme.spacing(1.25),
+      minHeight: theme.minTouchTarget,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    cameraWrap: {
+      flex: 1,
+      backgroundColor: colors.background,
+      padding: theme.spacing(2),
+      justifyContent: 'flex-end',
+    },
+    camera: {
+      flex: 1,
+      borderRadius: theme.radius,
+      overflow: 'hidden',
+      marginBottom: theme.spacing(2),
+    },
+  });
+}

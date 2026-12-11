@@ -1,18 +1,21 @@
-import React, { useCallback, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { AccessibilityInfo, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { BodyText, Button, Card, Field, Heading, Screen, SubHeading } from '../components/UI';
 import { ExerciseLogStore, ProfileStore, todayStr } from '../storage';
 import { ExerciseEntry, Profile } from '../types';
 import { WHEELCHAIR_ACTIVITIES } from '../data/exercises';
 import { caloriesBurned } from '../calorie';
-import { theme } from '../theme';
+import { theme, ThemeColors, useThemeColors } from '../theme';
 
 export function ExerciseLogScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [entries, setEntries] = useState<ExerciseEntry[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [selectedId, setSelectedId] = useState<string>(WHEELCHAIR_ACTIVITIES[0].id);
   const [duration, setDuration] = useState('30');
+  const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     const p = await ProfileStore.get();
@@ -33,7 +36,14 @@ export function ExerciseLogScreen() {
   const estimatedBurn = profile ? caloriesBurned(selectedActivity.met, profile.weightKg, durationMin) : 0;
 
   async function addExercise() {
-    if (!profile || durationMin <= 0) return;
+    if (!profile) return;
+    if (durationMin <= 0) {
+      const message = 'Please enter a duration greater than 0 minutes.';
+      setError(message);
+      AccessibilityInfo.announceForAccessibility(message);
+      return;
+    }
+    setError('');
     await ExerciseLogStore.add({
       date: todayStr(),
       activityId: selectedActivity.id,
@@ -118,6 +128,7 @@ export function ExerciseLogScreen() {
           placeholder="e.g. 30"
         />
         <BodyText muted>Estimated burn: {estimatedBurn} kcal</BodyText>
+        {error ? <BodyText>{error}</BodyText> : null}
         <Button label="Log exercise" onPress={addExercise} />
       </Card>
       </ScrollView>
@@ -125,33 +136,35 @@ export function ExerciseLogScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  entryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: theme.spacing(1),
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  entryTextWrap: {
-    flex: 1,
-  },
-  removeBtn: {
-    minWidth: theme.minTouchTarget,
-    minHeight: theme.minTouchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  activityRow: {
-    minHeight: theme.minTouchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing(1),
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  activityRowSelected: {
-    backgroundColor: theme.colors.surfaceAlt,
-    borderRadius: theme.radius,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    entryRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: theme.spacing(1),
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    entryTextWrap: {
+      flex: 1,
+    },
+    removeBtn: {
+      minWidth: theme.minTouchTarget,
+      minHeight: theme.minTouchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    activityRow: {
+      minHeight: theme.minTouchTarget,
+      justifyContent: 'center',
+      paddingHorizontal: theme.spacing(1),
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    activityRowSelected: {
+      backgroundColor: colors.surfaceAlt,
+      borderRadius: theme.radius,
+    },
+  });
+}
