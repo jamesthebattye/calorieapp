@@ -40,6 +40,17 @@ export function BodyText({ children, muted }: { children: React.ReactNode; muted
   return <Text style={[styles.body, muted && styles.bodyMuted]}>{children}</Text>;
 }
 
+// Validation errors need a visual signal beyond position in the layout, not
+// just color, since color alone can't be the only cue (accessibility.md).
+export function ErrorText({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
+  return (
+    <Text accessibilityRole="alert" style={styles.errorText}>
+      ⚠ {children}
+    </Text>
+  );
+}
+
 interface ButtonProps {
   label: string;
   onPress: () => void;
@@ -243,6 +254,12 @@ function createStyles(colors: ThemeColors) {
     },
     bodyMuted: {
       color: colors.textMuted,
+    },
+    errorText: {
+      color: colors.danger,
+      fontSize: theme.fontSize.md,
+      fontWeight: '600',
+      marginBottom: theme.spacing(1),
     },
     button: {
       minHeight: theme.minTouchTarget,

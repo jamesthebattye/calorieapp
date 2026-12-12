@@ -76,8 +76,8 @@ export function RemindersScreen() {
         {!remindersSupported && (
           <Card>
             <BodyText>
-              Reminders aren't available in this web preview. Open the app on iOS or Android to turn them
-              on.
+              Reminders aren&apos;t available in this web preview. Open the app on iOS or Android to turn
+              them on.
             </BodyText>
           </Card>
         )}

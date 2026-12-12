@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, ScrollView, View, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { BodyText, Button, Card, Field, Heading, ProgressBar, Screen, SubHeading } from '../components/UI';
+import { BodyText, Button, Card, ErrorText, Field, Heading, ProgressBar, Screen, SubHeading } from '../components/UI';
 import { ProfileStore, WeightLogStore, todayStr } from '../storage';
 import { Profile, WeightEntry } from '../types';
 import { WeightChart } from '../components/WeightChart';
@@ -87,7 +87,7 @@ export function WeightScreen() {
                 {progress.paceStatus && <BodyText muted>{paceStatusLabel(progress.paceStatus)}</BodyText>}
                 {progress.estDaysToGoal != null && (
                   <BodyText muted>
-                    At this pace, you'll reach your goal around {estimatedGoalDateLabel(progress.estDaysToGoal)}.
+                    At this pace, you&apos;ll reach your goal around {estimatedGoalDateLabel(progress.estDaysToGoal)}.
                   </BodyText>
                 )}
               </View>
@@ -105,7 +105,7 @@ export function WeightScreen() {
         </Card>
 
         <Card>
-          <SubHeading>Log today's weight</SubHeading>
+          <SubHeading>Log today&apos;s weight</SubHeading>
           <Field
             label="Weight (kg)"
             value={weight}
@@ -113,7 +113,7 @@ export function WeightScreen() {
             keyboardType="decimal-pad"
             placeholder="e.g. 68.5"
           />
-          {error ? <BodyText>{error}</BodyText> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
           <Button label="Save weight" onPress={logWeight} />
         </Card>
       </ScrollView>

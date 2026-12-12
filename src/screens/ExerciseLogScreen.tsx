@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { AccessibilityInfo, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { BodyText, Button, Card, Field, Heading, Screen, SubHeading } from '../components/UI';
+import { BodyText, Button, Card, ErrorText, Field, Heading, Screen, SubHeading } from '../components/UI';
 import { ExerciseLogStore, ProfileStore, todayStr } from '../storage';
 import { ExerciseEntry, Profile } from '../types';
 import { WHEELCHAIR_ACTIVITIES } from '../data/exercises';
@@ -113,8 +113,11 @@ export function ExerciseLogScreen() {
                 accessibilityLabel={item.name}
                 style={[styles.activityRow, selected && styles.activityRowSelected]}
               >
-                <BodyText>{item.name}</BodyText>
-                <BodyText muted>MET {item.met}</BodyText>
+                <View style={styles.activityTextWrap}>
+                  <BodyText>{item.name}</BodyText>
+                  <BodyText muted>MET {item.met}</BodyText>
+                </View>
+                <Text style={styles.activityCheck}>{selected ? '✓' : ''}</Text>
               </Pressable>
             );
           }}
@@ -128,7 +131,7 @@ export function ExerciseLogScreen() {
           placeholder="e.g. 30"
         />
         <BodyText muted>Estimated burn: {estimatedBurn} kcal</BodyText>
-        {error ? <BodyText>{error}</BodyText> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <Button label="Log exercise" onPress={addExercise} />
       </Card>
       </ScrollView>
@@ -156,8 +159,10 @@ function createStyles(colors: ThemeColors) {
       justifyContent: 'center',
     },
     activityRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
       minHeight: theme.minTouchTarget,
-      justifyContent: 'center',
       paddingHorizontal: theme.spacing(1),
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
@@ -165,6 +170,16 @@ function createStyles(colors: ThemeColors) {
     activityRowSelected: {
       backgroundColor: colors.surfaceAlt,
       borderRadius: theme.radius,
+    },
+    activityTextWrap: {
+      flex: 1,
+    },
+    activityCheck: {
+      width: 24,
+      textAlign: 'center',
+      fontSize: theme.fontSize.lg,
+      fontWeight: '700',
+      color: colors.primary,
     },
   });
 }

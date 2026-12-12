@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, ScrollView } from 'react-native';
-import { Button, ChoiceGroup, Field, Heading, Screen, BodyText } from '../components/UI';
+import { Button, ChoiceGroup, ErrorText, Field, Heading, Screen, BodyText } from '../components/UI';
 import { ProfileStore } from '../storage';
 import { ActivityLevel, Goal, MobilityType, Profile, SciLevel, Sex } from '../types';
 import {
@@ -94,7 +94,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   return (
     <Screen>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Heading>Let's set up your plan</Heading>
+        <Heading>Let&apos;s set up your plan</Heading>
         <BodyText muted>
           These calculations are adjusted estimates for wheelchair users, not a medical
           prescription. Check with a physician or dietitian for individualized advice.
@@ -173,7 +173,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
           </>
         )}
 
-        {error ? <BodyText>{error}</BodyText> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
 
         <Button label="Save and continue" onPress={handleSave} />
       </ScrollView>

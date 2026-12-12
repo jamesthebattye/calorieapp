@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
 import { useFocusEffect } from 'expo-router';
-import { Button, BodyText, Card, Field, Heading, Screen, SubHeading, VoiceHint } from '../components/UI';
+import { Button, BodyText, Card, ErrorText, Field, Heading, Screen, SubHeading, VoiceHint } from '../components/UI';
 import { FoodLogStore, todayStr } from '../storage';
 import { FoodEntry } from '../types';
 import { LocalFood, searchLocalFoods } from '../data/foods';
@@ -183,7 +183,7 @@ export function FoodLogScreen() {
         <Field label="Food name" value={manualName} onChangeText={setManualName} placeholder="e.g. Homemade soup" />
         <VoiceHint />
         <Field label="Calories" value={manualCalories} onChangeText={setManualCalories} keyboardType="number-pad" placeholder="e.g. 250" />
-        {manualError ? <BodyText>{manualError}</BodyText> : null}
+        {manualError ? <ErrorText>{manualError}</ErrorText> : null}
         <Button label="Add food" onPress={addManualFood} />
       </Card>
       </ScrollView>
@@ -199,7 +199,7 @@ export function FoodLogScreen() {
               onBarcodeScanned={handleBarcodeScanned}
             />
           ) : (
-            <BodyText>Barcode scanning isn't available in the web preview.</BodyText>
+            <BodyText>Barcode scanning isn&apos;t available in the web preview.</BodyText>
           )}
           <Button label="Cancel" variant="secondary" onPress={() => setScannerOpen(false)} />
         </View>
