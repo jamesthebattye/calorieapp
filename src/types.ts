@@ -69,6 +69,8 @@ export interface ExerciseEntry {
   met: number;
   durationMin: number;
   caloriesBurned: number;
+  source?: 'manual' | 'healthkit';
+  healthKitId?: string;
   createdAt: number;
 }
 

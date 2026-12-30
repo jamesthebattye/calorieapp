@@ -6,6 +6,7 @@ import { ExerciseLogStore, ProfileStore, todayStr } from '../storage';
 import { ExerciseEntry, Profile } from '../types';
 import { WHEELCHAIR_ACTIVITIES } from '../data/exercises';
 import { caloriesBurned } from '../calorie';
+import { getTodaysWorkouts, isHealthKitSupported } from '../health';
 import { theme, ThemeColors, useThemeColors } from '../theme';
 
 export function ExerciseLogScreen() {
@@ -16,6 +17,9 @@ export function ExerciseLogScreen() {
   const [selectedId, setSelectedId] = useState<string>(WHEELCHAIR_ACTIVITIES[0].id);
   const [duration, setDuration] = useState('30');
   const [error, setError] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('');
+  const [syncError, setSyncError] = useState('');
 
   const load = useCallback(async () => {
     const p = await ProfileStore.get();
@@ -60,6 +64,42 @@ export function ExerciseLogScreen() {
     load();
   }
 
+  async function syncFromHealth() {
+    setSyncing(true);
+    setSyncError('');
+    setSyncStatus('');
+    try {
+      const workouts = await getTodaysWorkouts();
+      const already = new Set(entries.map((e) => e.healthKitId).filter(Boolean));
+      const toImport = workouts.filter((w) => !already.has(w.id));
+      for (const w of toImport) {
+        await ExerciseLogStore.add({
+          date: todayStr(),
+          activityId: 'healthkit',
+          activityName: `${w.name} (Apple Health)`,
+          met: 0,
+          durationMin: w.durationMin,
+          caloriesBurned: w.calories,
+          source: 'healthkit',
+          healthKitId: w.id,
+        });
+      }
+      const message =
+        toImport.length === 0
+          ? 'No new Apple Health workouts found for today.'
+          : `Synced ${toImport.length} workout${toImport.length === 1 ? '' : 's'} from Apple Health.`;
+      setSyncStatus(message);
+      AccessibilityInfo.announceForAccessibility(message);
+      load();
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Could not sync with Apple Health.';
+      setSyncError(message);
+      AccessibilityInfo.announceForAccessibility(message);
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   return (
     <Screen>
       <ScrollView showsVerticalScrollIndicator={false}>
@@ -95,6 +135,24 @@ export function ExerciseLogScreen() {
           )}
         />
       </Card>
+
+      {isHealthKitSupported() ? (
+        <Card>
+          <SubHeading>Sync from Apple Health</SubHeading>
+          <BodyText muted>
+            Imports today&apos;s workouts (including ones recorded on Apple Watch) as exercise
+            entries, using the calories Apple Health calculated for them.
+          </BodyText>
+          {syncStatus ? <BodyText>{syncStatus}</BodyText> : null}
+          {syncError ? <ErrorText>{syncError}</ErrorText> : null}
+          <Button
+            label={syncing ? 'Syncing...' : 'Sync from Apple Health'}
+            variant="secondary"
+            onPress={syncFromHealth}
+            disabled={syncing}
+          />
+        </Card>
+      ) : null}
 
       <Card>
         <SubHeading>Choose an activity</SubHeading>

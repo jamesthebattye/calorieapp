@@ -30,6 +30,12 @@
         {
           "color": "#1B3A4B"
         }
+      ],
+      [
+        "react-native-health",
+        {
+          "healthSharePermission": "WheelsFuel reads workouts and active calories from Apple Health (including Apple Watch) so you can log exercise automatically."
+        }
       ]
     ]
   }
