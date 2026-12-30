@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ExerciseEntry, FoodEntry, Profile, ReminderSettings, WeightEntry } from './types';
+import { ExerciseEntry, FoodEntry, Profile, Recipe, ReminderSettings, WeightEntry } from './types';
 
 const KEYS = {
   profile: '@wheelsfuel/profile',
@@ -7,6 +7,7 @@ const KEYS = {
   exerciseLog: '@wheelsfuel/exerciselog',
   weightLog: '@wheelsfuel/weightlog',
   reminder: '@wheelsfuel/reminder',
+  recipes: '@wheelsfuel/recipes',
 };
 
 async function readList<T>(key: string): Promise<T[]> {
@@ -102,6 +103,38 @@ export const ReminderStore = {
   },
   async save(settings: ReminderSettings): Promise<void> {
     await AsyncStorage.setItem(KEYS.reminder, JSON.stringify(settings));
+  },
+};
+
+export const RecipeStore = {
+  async all(): Promise<Recipe[]> {
+    const list = await readList<Recipe>(KEYS.recipes);
+    return list.sort((a, b) => a.name.localeCompare(b.name));
+  },
+  async get(id: string): Promise<Recipe | null> {
+    const all = await readList<Recipe>(KEYS.recipes);
+    return all.find((r) => r.id === id) ?? null;
+  },
+  async add(recipe: Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>): Promise<Recipe> {
+    const all = await readList<Recipe>(KEYS.recipes);
+    const now = Date.now();
+    const full: Recipe = { ...recipe, id: makeId(), createdAt: now, updatedAt: now };
+    all.push(full);
+    await writeList(KEYS.recipes, all);
+    return full;
+  },
+  async update(recipe: Recipe): Promise<Recipe> {
+    const all = await readList<Recipe>(KEYS.recipes);
+    const updated: Recipe = { ...recipe, updatedAt: Date.now() };
+    await writeList(
+      KEYS.recipes,
+      all.map((r) => (r.id === recipe.id ? updated : r))
+    );
+    return updated;
+  },
+  async remove(id: string): Promise<void> {
+    const all = await readList<Recipe>(KEYS.recipes);
+    await writeList(KEYS.recipes, all.filter((r) => r.id !== id));
   },
 };
 

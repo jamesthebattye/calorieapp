@@ -65,6 +65,7 @@ export function DashboardScreen() {
         <Button label="Log food" onPress={() => router.push('/food-log')} />
         <Button label="Log exercise" onPress={() => router.push('/exercise-log')} />
         <Button label="Log weight" onPress={() => router.push('/weight')} />
+        <Button label="My recipes" variant="secondary" onPress={() => router.push('/recipes')} />
         <Button label="Meal reminders" variant="secondary" onPress={() => router.push('/reminders')} />
         <Button label="Edit profile" variant="secondary" onPress={() => router.push('/onboarding')} />
       </ScrollView>

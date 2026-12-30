@@ -31,6 +31,8 @@ export default function RootLayout() {
         <Stack.Screen name="exercise-log" options={{ title: 'Exercise log' }} />
         <Stack.Screen name="weight" options={{ title: 'Weight' }} />
         <Stack.Screen name="reminders" options={{ title: 'Reminders' }} />
+        <Stack.Screen name="recipes" options={{ title: 'My recipes' }} />
+        <Stack.Screen name="recipe-editor" options={{ title: 'Recipe' }} />
       </Stack>
     </GestureHandlerRootView>
   );

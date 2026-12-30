@@ -1,18 +1,21 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, BodyText, Card, ErrorText, Field, Heading, Screen, SubHeading, VoiceHint } from '../components/UI';
-import { FoodLogStore, todayStr } from '../storage';
-import { FoodEntry } from '../types';
+import { FoodLogStore, RecipeStore, todayStr } from '../storage';
+import { FoodEntry, Recipe } from '../types';
 import { LocalFood, searchLocalFoods } from '../data/foods';
 import { lookupBarcode } from '../api/openFoodFacts';
+import { recipePerServing } from '../recipe';
 import { theme, ThemeColors, useThemeColors } from '../theme';
 
 export function FoodLogScreen() {
+  const router = useRouter();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [entries, setEntries] = useState<FoodEntry[]>([]);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [query, setQuery] = useState('');
   const [manualName, setManualName] = useState('');
   const [manualCalories, setManualCalories] = useState('');
@@ -24,6 +27,7 @@ export function FoodLogScreen() {
   const load = useCallback(async () => {
     const todays = await FoodLogStore.forDate(todayStr());
     setEntries(todays.sort((a, b) => b.createdAt - a.createdAt));
+    setRecipes(await RecipeStore.all());
   }, []);
 
   useFocusEffect(
@@ -78,6 +82,22 @@ export function FoodLogScreen() {
 
   async function removeEntry(id: string) {
     await FoodLogStore.remove(id);
+    load();
+  }
+
+  async function logRecipePortion(recipe: Recipe) {
+    const portion = recipePerServing(recipe);
+    await FoodLogStore.add({
+      date: todayStr(),
+      name: `${recipe.name} (1 portion)`,
+      calories: portion.calories,
+      servingDesc: `1 of ${recipe.servings} portions`,
+      protein: portion.protein,
+      carbs: portion.carbs,
+      fat: portion.fat,
+      source: 'recipe',
+      recipeId: recipe.id,
+    });
     load();
   }
 
@@ -157,6 +177,31 @@ export function FoodLogScreen() {
         <SubHeading>Scan a barcode</SubHeading>
         <Button label="Open barcode scanner" onPress={openScanner} />
         {scanStatus ? <BodyText muted>{scanStatus}</BodyText> : null}
+      </Card>
+
+      <Card>
+        <SubHeading>My recipes</SubHeading>
+        {recipes.length === 0 ? (
+          <BodyText muted>No recipes yet.</BodyText>
+        ) : (
+          recipes.map((recipe) => {
+            const portion = recipePerServing(recipe);
+            return (
+              <Pressable
+                key={recipe.id}
+                onPress={() => logRecipePortion(recipe)}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={`Log 1 portion of ${recipe.name}, ${portion.calories} kcal`}
+                style={styles.resultRow}
+              >
+                <BodyText>{recipe.name}</BodyText>
+                <BodyText muted>{portion.calories} kcal per portion</BodyText>
+              </Pressable>
+            );
+          })
+        )}
+        <Button label="Manage recipes" variant="secondary" onPress={() => router.push('/recipes')} />
       </Card>
 
       <Card>

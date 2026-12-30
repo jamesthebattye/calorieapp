@@ -34,10 +34,31 @@ export interface FoodEntry {
   protein?: number;
   carbs?: number;
   fat?: number;
-  source: 'manual' | 'barcode' | 'local-db';
+  source: 'manual' | 'barcode' | 'local-db' | 'recipe';
   barcode?: string;
   photoUri?: string;
+  recipeId?: string;
   createdAt: number;
+}
+
+// One ingredient's contribution to the whole recipe (the total amount used,
+// not a per-portion amount — the recipe is divided into portions afterward).
+export interface RecipeIngredient {
+  id: string;
+  name: string;
+  calories: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
+}
+
+export interface Recipe {
+  id: string;
+  name: string;
+  servings: number;
+  ingredients: RecipeIngredient[];
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface ExerciseEntry {
